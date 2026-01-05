@@ -1,0 +1,49 @@
+# test_integration_skin_cancer_detection.py
+
+import numpy as np
+import tensorflow as tf
+from tensorflow.keras.preprocessing import image
+import os
+
+# 1. Load trained model
+def load_model(model_path):
+    model = tf.keras.models.load_model(model_path)
+    return model
+
+# 2. Preprocess image for model input
+def preprocess_image(img_path, target_size=(224, 224)):
+    img = image.load_img(img_path, target_size=target_size)
+    img_array = image.img_to_array(img)
+    img_array = np.expand_dims(img_array, axis=0)
+    img_array = img_array / 255.0
+    return img_array
+
+# 3. Predict skin lesion type
+def predict_skin_cancer(model, img_array):
+    prediction = model.predict(img_array)
+    classes = ['Benign', 'Malignant']
+    predicted_class = classes[np.argmax(prediction)]
+    confidence = float(np.max(prediction))
+    return predicted_class, confidence
+
+# 4. Integration Test
+def test_integration():
+    model_path = "models/skin_cancer_model.h5"
+    test_image_path = "test_images/sample_malignant.jpg"
+
+    assert os.path.exists(model_path), "Model file missing!"
+    assert os.path.exists(test_image_path), "Test image missing!"
+
+    model = load_model(model_path)
+    img_array = preprocess_image(test_image_path)
+    predicted_class, confidence = predict_skin_cancer(model, img_array)
+
+    print("Integration Test Result:")
+    print(f"→ Predicted Class: {predicted_class}")
+    print(f"→ Confidence Score: {confidence:.2f}")
+
+    assert predicted_class in ['Benign', 'Malignant'], "Invalid prediction output!"
+    assert 0 <= confidence <= 1, "Confidence score out of range!"
+
+if __name__ == "__main__":
+    test_integration()
